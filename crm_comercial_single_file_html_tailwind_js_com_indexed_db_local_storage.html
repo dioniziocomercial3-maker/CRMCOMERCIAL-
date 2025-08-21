@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CRM Comercial – Conet</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              blue: '#2563eb',
+              green: '#059669',
+              orange: '#ea580c',
+              neutral: '#0f172a'
+            }
+          },
+          boxShadow: {
+            soft: '0 2px 10px rgba(2, 6, 23, .06)'
+          },
+          borderRadius: { '2xl': '1rem' }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root { color-scheme: light dark; }
+    html, body { height: 100%; }
+    body { font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji'; }
+    /* Scrollbar slim */
+    ::-webkit-scrollbar { height: 8px; width: 10px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div id="app" class="min-h-screen grid grid-cols-12">
+    <!-- SIDEBAR -->
+    <aside class="col-span-12 md:col-span-3 lg:col-span-2 bg-white border-r border-slate-200 p-4 md:p-6 sticky top-0 h-screen overflow-y-auto">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="h-10 w-10 rounded-2xl bg-brand-blue/10 flex items-center justify-center text-brand-blue font-bold">CR</div>
+        <div>
+          <h1 class="text-lg font-semibold">CRM Comercial</h1>
+          <p class="text-xs text-slate-500">Organize clientes, arquivos e eventos</p>
+        </div>
+      </div>
+
+      <nav class="space-y-2" id="nav">
+        <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 transition">
+          <span class="i">📊</span><span>Dashboard</span>
+        </button>
+        <button data-view="clients" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 transition">
+          <span class="i">👥</span><span>Clientes</span>
+        </button>
+        <button data-view="calendar" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 transition">
+          <span class="i">🗓️</span><span>Calendário</span>
+        </button>
+        <button data-view="files" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 transition">
+          <span class="i">📎</span><span>Arquivos</span>
+        </button>
+        <button data-view="reports" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 transition">
+          <span class="i">📤</span><span>Exportar / Relatórios</span>
+        </button>
+        <button data-view="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 transition">
+          <span class="i">⚙️</span><span>Configurações</span>
+        </button>
+      </nav>
+
+      <div class="mt-8 p-3 rounded-xl bg-gradient-to-br from-brand-blue/10 via-brand-green/10 to-brand-orange/10 border border-slate-200">
+        <p class="text-xs text-slate-600">Dica: ative as <span class="font-medium">notificações</span> no navegador para lembretes de eventos.</p>
+        <button id="askNotif" class="mt-3 text-xs font-medium px-3 py-1.5 rounded-lg bg-brand-blue text-white shadow-soft hover:opacity-90">Ativar notificações</button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="col-span-12 md:col-span-9 lg:col-span-10 p-4 md:p-6 lg:p-8 space-y-6 overflow-x-hidden">
+      <!-- Top Bar -->
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 id="viewTitle" class="text-2xl font-semibold tracking-tight">Dashboard</h2>
+          <p class="text-sm text-slate-500">Visão geral das atividades</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="globalSearch" type="search" placeholder="Buscar clientes, eventos, arquivos…" class="w-full md:w-80 rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:ring-4 focus:ring-brand-blue/20 focus:outline-none" />
+          <button id="quickAdd" class="px-4 py-2.5 rounded-xl bg-brand-green text-white text-sm font-medium shadow-soft hover:opacity-95">+ Novo Cliente</button>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <section data-view="dashboard" class="view">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+            <div class="text-slate-500 text-sm">Clientes</div>
+            <div class="mt-2 text-3xl font-bold" id="statClients">0</div>
+            <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div id="barClients" class="h-full bg-brand-blue transition-all" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+            <div class="text-slate-500 text-sm">Eventos (próximos 7 dias)</div>
+            <div class="mt-2 text-3xl font-bold" id="statEvents">0</div>
+            <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div id="barEvents" class="h-full bg-brand-green transition-all" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+            <div class="text-slate-500 text-sm">Arquivos</div>
+            <div class="mt-2 text-3xl font-bold" id="statFiles">0</div>
+            <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div id="barFiles" class="h-full bg-brand-orange transition-all" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+            <div class="text-slate-500 text-sm">Taxa de conclusão (tarefas do dia)</div>
+            <div class="mt-2 text-3xl font-bold" id="statProgress">0%</div>
+            <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div id="barProgress" class="h-full bg-slate-400 transition-all" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
+          <div class="lg:col-span-2 p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+            <div class="flex items-center justify-between">
+              <h3 class="font-semibold">Atividades recentes</h3>
+              <button class="text-sm text-brand-blue hover:underline" id="clearActivity">Limpar</button>
+            </div>
+            <ul id="activityList" class="mt-4 space-y-3 text-sm max-h-64 overflow-y-auto"></ul>
+          </div>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+            <h3 class="font-semibold">Hoje</h3>
+            <ul id="todayEvents" class="mt-4 space-y-3 text-sm max-h-64 overflow-y-auto"></ul>
+            <button data-view="calendar" class="mt-4 w-full px-4 py-2 rounded-xl bg-slate-900 text-white text-sm hover:opacity-90 nav-btn">Ver calendário</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIENTES -->
+      <section data-view="clients" class="view hidden">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-semibold text-lg">Gestão de Clientes</h3>
+          <div class="flex items-center gap-2">
+            <input id="clientSearch" type="search" placeholder="Buscar por nome, empresa, tag…" class="w-64 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-4 focus:ring-brand-blue/20 focus:outline-none" />
+            <button id="addClientBtn" class="px-3 py-2 rounded-xl bg-brand-blue text-white text-sm font-medium shadow-soft hover:opacity-95">+ Adicionar</button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <form id="clientForm" class="xl:col-span-1 p-4 rounded-2xl bg-white border border-slate-200 shadow-soft space-y-3">
+            <h4 class="font-semibold">Formulário</h4>
+            <input name="id" type="hidden" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div><label class="text-xs text-slate-500">Nome</label><input required name="name" class="w-full mt-1 rounded-xl border border-slate-200 px-3 py-2" /></div>
+              <div><label class="text-xs text-slate-500">Empresa</label><input name="company" class="w-full mt-1 rounded-xl border border-slate-200 px-3 py-2" /></div>
+              <div><label class="text-xs text-slate-500">E-mail</label><input type="email" name="email" class="w-full mt-1 rounded-xl border border-slate-200 px-3 py-2" /></div>
+              <div><label class="text-xs text-slate-500">Telefone</label><input name="phone" class="w-full mt-1 rounded-xl border border-slate-200 px-3 py-2" /></div>
+              <div class="md:col-span-2"><label class="text-xs text-slate-500">Tags (separe por vírgula)</label><input name="tags" class="w-full mt-1 rounded-xl border border-slate-200 px-3 py-2" placeholder="vip, potencial, suporte" /></div>
+              <div class="md:col-span-2"><label class="text-xs text-slate-500">Notas</label><textarea name="notes" rows="3" class="w-full mt-1 rounded-xl border border-slate-200 px-3 py-2"></textarea></div>
+            </div>
+            <div class="flex items-center gap-2 pt-2">
+              <button class="px-3 py-2 rounded-xl bg-brand-green text-white text-sm font-medium hover:opacity-95">Salvar</button>
+              <button id="resetClientForm" type="button" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm">Limpar</button>
+            </div>
+          </form>
+
+          <div class="xl:col-span-2 p-4 rounded-2xl bg-white border border-slate-200 shadow-soft">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm" id="clientTable">
+                <thead>
+                  <tr class="text-left text-slate-500">
+                    <th class="p-2">Nome</th>
+                    <th class="p-2">Empresa</th>
+                    <th class="p-2">Contato</th>
+                    <th class="p-2">Tags</th>
+                    <th class="p-2 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y" id="clientTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDÁRIO -->
+      <section data-view="calendar" class="view hidden">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="prevMonth" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50">◀</button>
+            <h3 id="monthLabel" class="font-semibold text-lg">Mês</h3>
+            <button id="nextMonth" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50">▶</button>
+          </div>
+          <button id="addEventBtn" class="px-3 py-2 rounded-xl bg-brand-blue text-white text-sm font-medium shadow-soft hover:opacity-95">+ Novo Evento</button>
+        </div>
+        <div class="grid grid-cols-7 gap-2 mt-4 text-xs font-medium text-slate-500">
+          <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-2 mt-2"></div>
+      </section>
+
+      <!-- ARQUIVOS (visão geral) -->
+      <section data-view="files" class="view hidden">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-semibold text-lg">Arquivos (todos os clientes)</h3>
+          <div class="text-sm text-slate-500">Dica: gerencie anexos na ficha do cliente.</div>
+        </div>
+        <div id="filesList" class="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- EXPORT/RELATÓRIOS -->
+      <section data-view="reports" class="view hidden">
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+          <h3 class="font-semibold">Exportação de dados</h3>
+          <p class="text-sm text-slate-500">Baixe JSON ou CSV de clientes e eventos.</p>
+          <div class="flex flex-wrap items-center gap-2 mt-4">
+            <button id="exportClientsJSON" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">Clientes (JSON)</button>
+            <button id="exportClientsCSV" class="px-3 py-2 rounded-xl bg-brand-blue text-white text-sm">Clientes (CSV)</button>
+            <button id="exportEventsJSON" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">Eventos (JSON)</button>
+            <button id="exportEventsCSV" class="px-3 py-2 rounded-xl bg-brand-orange text-white text-sm">Eventos (CSV)</button>
+          </div>
+        </div>
+
+        <div class="mt-6 p-5 rounded-2xl bg-white border border-slate-200 shadow-soft">
+          <h3 class="font-semibold">Relatórios rápidos</h3>
+          <div id="quickReports" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4"></div>
+        </div>
+      </section>
+
+      <!-- CONFIGURAÇÕES -->
+      <section data-view="settings" class="view hidden">
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft space-y-4">
+          <h3 class="font-semibold">Configurações</h3>
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-medium">Notificações</div>
+              <div class="text-sm text-slate-500">Permitir lembretes de eventos via navegador.</div>
+            </div>
+            <button id="settingsNotif" class="px-3 py-2 rounded-xl bg-brand-blue text-white text-sm">Solicitar Permissão</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-medium">Backup</div>
+              <div class="text-sm text-slate-500">Baixar backup completo (.json) e restaurar.</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="backupBtn" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">Baixar Backup</button>
+              <label class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm cursor-pointer">Restaurar<input id="restoreInput" type="file" accept="application/json" class="hidden" /></label>
+            </div>
+          </div>
+          <div>
+            <div class="font-medium">Sobre</div>
+            <p class="text-sm text-slate-500">Este CRM roda 100% no navegador (localStorage + IndexedDB). Nenhum dado sai do seu computador.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODAIS -->
+      <dialog id="clientModal" class="p-0 rounded-2xl w-full max-w-3xl shadow-2xl">
+        <form method="dialog" class="bg-white rounded-2xl overflow-hidden">
+          <div class="flex items-center justify-between p-4 border-b">
+            <h3 class="font-semibold">Cliente</h3>
+            <button class="px-3 py-1 rounded-lg bg-slate-100">✕</button>
+          </div>
+          <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div class="md:col-span-2 space-y-2">
+              <div><span class="text-slate-500">Nome:</span> <span id="m_name" class="font-medium"></span></div>
+              <div><span class="text-slate-500">Empresa:</span> <span id="m_company" class="font-medium"></span></div>
+              <div><span class="text-slate-500">Contato:</span> <span id="m_contact" class="font-medium"></span></div>
+              <div><span class="text-slate-500">Tags:</span> <span id="m_tags" class="font-medium"></span></div>
+              <div><span class="text-slate-500">Notas:</span> <span id="m_notes" class="font-medium"></span></div>
+            </div>
+            <div class="border rounded-xl p-3">
+              <div class="font-medium mb-2">Anexos</div>
+              <input id="m_file" type="file" class="w-full text-xs" />
+              <ul id="m_files" class="mt-2 space-y-2 max-h-48 overflow-y-auto"></ul>
+            </div>
+          </div>
+          <div class="p-4 border-t flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button id="m_newEvent" class="px-3 py-2 rounded-xl bg-brand-blue text-white text-sm" type="button">+ Evento</button>
+              <button id="m_editClient" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm" type="button">Editar</button>
+            </div>
+            <button class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">Fechar</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="eventModal" class="p-0 rounded-2xl w-full max-w-lg shadow-2xl">
+        <form method="dialog" class="bg-white rounded-2xl overflow-hidden" id="eventForm">
+          <div class="flex items-center justify-between p-4 border-b">
+            <h3 class="font-semibold">Evento</h3>
+            <button class="px-3 py-1 rounded-lg bg-slate-100">✕</button>
+          </div>
+          <div class="p-4 grid grid-cols-1 gap-3 text-sm">
+            <input type="hidden" name="id">
+            <label class="grid gap-1">
+              <span class="text-slate-500 text-xs">Título</span>
+              <input required name="title" class="rounded-xl border border-slate-200 px-3 py-2">
+            </label>
+            <label class="grid gap-1">
+              <span class="text-slate-500 text-xs">Data</span>
+              <input required type="date" name="date" class="rounded-xl border border-slate-200 px-3 py-2">
+            </label>
+            <label class="grid gap-1">
+              <span class="text-slate-500 text-xs">Hora</span>
+              <input type="time" name="time" class="rounded-xl border border-slate-200 px-3 py-2">
+            </label>
+            <label class="grid gap-1">
+              <span class="text-slate-500 text-xs">Cliente (opcional)</span>
+              <select name="clientId" class="rounded-xl border border-slate-200 px-3 py-2"></select>
+            </label>
+            <label class="grid gap-1">
+              <span class="text-slate-500 text-xs">Cor</span>
+              <select name="color" class="rounded-xl border border-slate-200 px-3 py-2">
+                <option value="#2563eb">Azul</option>
+                <option value="#059669">Verde</option>
+                <option value="#ea580c">Laranja</option>
+                <option value="#0f172a">Neutro</option>
+              </select>
+            </label>
+            <label class="grid gap-1">
+              <span class="text-slate-500 text-xs">Notas</span>
+              <textarea name="notes" rows="3" class="rounded-xl border border-slate-200 px-3 py-2"></textarea>
+            </label>
+          </div>
+          <div class="p-4 border-t flex items-center justify-between">
+            <button class="px-3 py-2 rounded-xl bg-brand-green text-white text-sm" value="save">Salvar</button>
+            <button class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm">Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+
+    </main>
+  </div>
+
+  <!-- IndexedDB helper (idb-keyval minimal) -->
+  <script>
+    // Minimal IndexedDB wrapper for blobs
+    const IDB = (() => {
+      const DB_NAME = 'crm-idb';
+      const STORE = 'files';
+      let db;
+      function open() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const d = req.result;
+            d.createObjectStore(STORE);
+          };
+          req.onsuccess = () => { db = req.result; resolve(); };
+          req.onerror = () => reject(req.error);
+        });
+      }
+      async function ready(){ if(!db) await open(); }
+      async function get(key){ await ready(); return new Promise((res, rej)=>{ const tx=db.transaction(STORE); const st=tx.objectStore(STORE); const r=st.get(key); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+      async function set(key, val){ await ready(); return new Promise((res, rej)=>{ const tx=db.transaction(STORE,'readwrite'); const st=tx.objectStore(STORE); const r=st.put(val, key); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+      async function del(key){ await ready(); return new Promise((res, rej)=>{ const tx=db.transaction(STORE,'readwrite'); const st=tx.objectStore(STORE); const r=st.delete(key); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+      return { get, set, del };
+    })();
+  </script>
+
+  <!-- App JS -->
+  <script>
+  (function(){
+    // ---------- State & Storage ----------
+    const ls = {
+      get: (k, d=[]) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+      set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+    };
+    const state = {
+      clients: ls.get('clients', []),
+      events: ls.get('events', []),
+      activity: ls.get('activity', []),
+      todayDone: ls.get('todayDone', 0)
+    };
+
+    const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const fmtDate = (d) => new Date(d).toLocaleDateString('pt-BR');
+    const fmtTime = (t) => t || '--:--';
+    const addActivity = (text) => {
+      state.activity.unshift({ id: uid(), text, at: new Date().toISOString() });
+      state.activity = state.activity.slice(0, 100);
+      ls.set('activity', state.activity);
+      renderActivity();
+    };
+
+    // ---------- Navigation & Search ----------
+    const views = [...document.querySelectorAll('.view')];
+    const navBtns = [...document.querySelectorAll('.nav-btn')];
+    const viewTitle = document.getElementById('viewTitle');
+    function show(view){
+      views.forEach(v=>v.classList.toggle('hidden', v.dataset.view!==view));
+      const titles = { dashboard:'Dashboard', clients:'Clientes', calendar:'Calendário', files:'Arquivos', reports:'Exportar / Relatórios', settings:'Configurações' };
+      viewTitle.textContent = titles[view] || 'CRM';
+      navBtns.forEach(b=>{
+        b.classList.toggle('bg-slate-900', b.dataset.view===view);
+        b.classList.toggle('text-white', b.dataset.view===view);
+      });
+      if(view==='calendar') renderCalendar();
+      if(view==='clients') { renderClients(); }
+      if(view==='files') renderFilesView();
+      if(view==='dashboard') { refreshStats(); renderToday(); }
+      if(view==='reports') { renderReports(); }
+    }
+    navBtns.forEach(b=> b.addEventListener('click',()=>show(b.dataset.view)));
+
+    document.getElementById('globalSearch').addEventListener('input', (e)=>{
+      const q = e.target.value.toLowerCase();
+      // filter on current view lists
+      if(!document.querySelector('[data-view="clients"]').classList.contains('hidden')){
+        renderClients(q);
+      }
+      if(!document.querySelector('[data-view="files"]').classList.contains('hidden')){
+        renderFilesView(q);
+      }
+    });
+
+    // ---------- Dashboard ----------
+    const statClients = document.getElementById('statClients');
+    const statEvents = document.getElementById('statEvents');
+    const statFiles = document.getElementById('statFiles');
+    const statProgress = document.getElementById('statProgress');
+    const barClients = document.getElementById('barClients');
+    const barEvents = document.getElementById('barEvents');
+    const barFiles = document.getElementById('barFiles');
+    const barProgress = document.getElementById('barProgress');
+    const activityList = document.getElementById('activityList');
+    document.getElementById('clearActivity').onclick = ()=>{ state.activity=[]; ls.set('activity', []); renderActivity(); };
+
+    function refreshStats(){
+      const filesCount = window.getAllFilesCount();
+      statClients.textContent = state.clients.length;
+      const next7 = state.events.filter(ev=>{
+        const d = new Date(ev.date + 'T' + (ev.time||'00:00'));
+        const now = new Date();
+        const diff = (d - now) / (1000*60*60*24);
+        return diff>=0 && diff<=7;
+      }).length;
+      statEvents.textContent = next7;
+      statFiles.textContent = filesCount;
+      const progress = Math.min(100, Math.round((state.todayDone || 0) * 100 / Math.max(1, next7)));
+      statProgress.textContent = progress + '%';
+      barClients.style.width = Math.min(100, state.clients.length*10) + '%';
+      barEvents.style.width = Math.min(100, next7*14) + '%';
+      barFiles.style.width = Math.min(100, filesCount*8) + '%';
+      barProgress.style.width = progress + '%';
+    }
+
+    function renderActivity(){
+      activityList.innerHTML = state.activity.map(a=>`<li class="flex items-start gap-3"><span>•</span><div><div>${a.text}</div><div class="text-xs text-slate-400">${new Date(a.at).toLocaleString('pt-BR')}</div></div></li>`).join('');
+    }
+
+    function renderToday(){
+      const ul = document.getElementById('todayEvents');
+      const today = new Date().toISOString().slice(0,10);
+      const todayList = state.events.filter(e=>e.date===today).sort((a,b)=> (a.time||'') < (b.time||'') ? -1:1);
+      ul.innerHTML = todayList.map(e=>`<li class="flex items-center justify-between p-2 rounded-xl border"><div><div class="font-medium">${e.title}</div><div class="text-xs text-slate-500">${fmtDate(e.date)} ${fmtTime(e.time)}${e.clientId? ' • ' + (state.clients.find(c=>c.id===e.clientId)?.name||'') : ''}</div></div><button data-id="${e.id}" class="markDone px-2 py-1 text-xs rounded-lg bg-brand-green text-white">Feito</button></li>`).join('');
+      ul.querySelectorAll('.markDone').forEach(b=> b.onclick = ()=>{ state.todayDone=(state.todayDone||0)+1; ls.set('todayDone', state.todayDone); refreshStats(); addActivity('Tarefa concluída: ' + (state.events.find(e=>e.id===b.dataset.id)?.title||'')); });
+    }
+
+    // ---------- Clientes ----------
+    const clientForm = document.getElementById('clientForm');
+    const clientTbody = document.getElementById('clientTbody');
+    const clientSearch = document.getElementById('clientSearch');
+    document.getElementById('addClientBtn').onclick = ()=>{ clientForm.reset(); clientForm.querySelector('[name="id"]').value=''; clientForm.scrollIntoView({behavior:'smooth'}); };
+    document.getElementById('resetClientForm').onclick = ()=> clientForm.reset();
+    document.getElementById('quickAdd').onclick = ()=>{ show('clients'); clientForm.scrollIntoView({behavior:'smooth'}); };
+
+    clientForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(clientForm).entries());
+      const tags = (data.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
+      if(data.id){
+        const i = state.clients.findIndex(c=>c.id===data.id);
+        if(i>-1){ state.clients[i] = { ...state.clients[i], ...data, tags };
+          addActivity('Cliente atualizado: ' + data.name);
+        }
+      } else {
+        data.id = uid();
+        data.createdAt = new Date().toISOString();
+        data.tags = tags;
+        state.clients.push(data);
+        addActivity('Cliente adicionado: ' + data.name);
+      }
+      ls.set('clients', state.clients);
+      clientForm.reset();
+      renderClients(clientSearch.value.toLowerCase());
+      refreshStats();
+    });
+
+    function renderClients(filterQ=''){
+      const q = (clientSearch.value || filterQ || '').toLowerCase();
+      const list = state.clients.filter(c=> [c.name, c.company, c.email, c.phone, (c.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
+      clientTbody.innerHTML = list.map(c=>{
+        const t = (c.tags||[]).map(tag=>`<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100">${tag}</span>`).join(' ');
+        return `<tr class="hover:bg-slate-50">
+          <td class="p-2 font-medium">${c.name}</td>
+          <td class="p-2">${c.company||'-'}</td>
+          <td class="p-2 text-slate-600">
+            <div>${c.email||'-'}</div>
+            <div class="text-xs">${c.phone||''}</div>
+          </td>
+          <td class="p-2 space-x-1">${t||'-'}</td>
+          <td class="p-2 text-right space-x-1">
+            <button class="px-2 py-1 rounded-lg bg-white border text-xs hover:bg-slate-50" data-act="view" data-id="${c.id}">Abrir</button>
+            <button class="px-2 py-1 rounded-lg bg-brand-blue text-white text-xs" data-act="edit" data-id="${c.id}">Editar</button>
+            <button class="px-2 py-1 rounded-lg bg-red-50 text-red-700 border text-xs" data-act="del" data-id="${c.id}">Excluir</button>
+          </td>
+        </tr>`;
+      }).join('');
+      // bind actions
+      clientTbody.querySelectorAll('button').forEach(btn=>{
+        const id = btn.dataset.id; const act = btn.dataset.act;
+        btn.onclick = async ()=>{
+          if(act==='view') openClientModal(id);
+          if(act==='edit'){ const c = state.clients.find(x=>x.id===id); if(!c) return; clientForm.name.value=c.name||''; clientForm.company.value=c.company||''; clientForm.email.value=c.email||''; clientForm.phone.value=c.phone||''; clientForm.tags.value=(c.tags||[]).join(', '); clientForm.notes.value=c.notes||''; clientForm.id.value=c.id; window.scrollTo({ top: clientForm.getBoundingClientRect().top + window.scrollY - 80, behavior:'smooth'}); }
+          if(act==='del'){
+            if(confirm('Excluir cliente e seus anexos?')){
+              state.clients = state.clients.filter(x=>x.id!==id);
+              ls.set('clients', state.clients);
+              // remove files entries list (metadata) & blobs
+              const files = await getClientFiles(id);
+              await Promise.all((files||[]).map(f=> IDB.del('file:'+f.id)));
+              await setClientFiles(id, []);
+              state.events = state.events.map(e=> e.clientId===id ? { ...e, clientId:null } : e);
+              ls.set('events', state.events);
+              addActivity('Cliente excluído');
+              renderClients(); refreshStats();
+            }
+          }
+        }
+      });
+    }
+
+    // ---------- Client Modal & Files ----------
+    const clientModal = document.getElementById('clientModal');
+    const mEls = {
+      name: document.getElementById('m_name'), company: document.getElementById('m_company'), contact: document.getElementById('m_contact'), tags: document.getElementById('m_tags'), notes: document.getElementById('m_notes'),
+      file: document.getElementById('m_file'), files: document.getElementById('m_files'),
+      newEvent: document.getElementById('m_newEvent'), editClient: document.getElementById('m_editClient')
+    };
+    let currentClientId = null;
+
+    async function getClientFiles(clientId){
+      return (await IDB.get('files:'+clientId)) || [];
+    }
+    async function setClientFiles(clientId, arr){
+      return await IDB.set('files:'+clientId, arr);
+    }
+
+    async function openClientModal(id){
+      const c = state.clients.find(x=>x.id===id); if(!c) return;
+      currentClientId = id;
+      mEls.name.textContent = c.name;
+      mEls.company.textContent = c.company || '-';
+      mEls.contact.textContent = [c.email, c.phone].filter(Boolean).join(' • ') || '-';
+      mEls.tags.innerHTML = (c.tags||[]).map(t=>`<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100">${t}</span>`).join(' ') || '-';
+      mEls.notes.textContent = c.notes || '-';
+      renderClientFiles();
+      mEls.newEvent.onclick = ()=>{ clientModal.close(); openEventModal({ clientId: id }); };
+      mEls.editClient.onclick = ()=>{
+        clientModal.close();
+        clientForm.id.value=c.id; clientForm.name.value=c.name; clientForm.company.value=c.company||''; clientForm.email.value=c.email||''; clientForm.phone.value=c.phone||''; clientForm.tags.value=(c.tags||[]).join(', '); clientForm.notes.value=c.notes||''; show('clients');
+      };
+      clientModal.showModal();
+    }
+
+    async function renderClientFiles(){
+      const files = await getClientFiles(currentClientId);
+      mEls.files.innerHTML = (files||[]).map(f=>{
+        return `<li class="flex items-center justify-between p-2 rounded-lg border">
+          <div class="text-xs">
+            <div class="font-medium">${f.name}</div>
+            <div class="text-slate-500">${(f.type||'').split('/')[1]||'arquivo'} • ${(f.size/1024).toFixed(1)} KB • ${fmtDate(f.createdAt)}</div>
+          </div>
+          <div class="space-x-1">
+            <a class="px-2 py-1 rounded-lg bg-white border text-xs hover:bg-slate-50" href="#" data-dl="${f.id}">Baixar</a>
+            <button class="px-2 py-1 rounded-lg bg-red-50 text-red-700 border text-xs" data-rm="${f.id}">Excluir</button>
+          </div>
+        </li>`;
+      }).join('');
+      // bind
+      mEls.files.querySelectorAll('[data-dl]').forEach(a=> a.onclick = async (ev)=>{
+        ev.preventDefault();
+        const id = a.dataset.dl; const blob = await IDB.get('file:'+id);
+        const url = URL.createObjectURL(blob); const link = document.createElement('a');
+        link.href = url; link.download = files.find(x=>x.id===id).name; link.click(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
+      });
+      mEls.files.querySelectorAll('[data-rm]').forEach(btn=> btn.onclick = async ()=>{
+        const id = btn.dataset.rm; await IDB.del('file:'+id);
+        const arr = (await getClientFiles(currentClientId)).filter(x=>x.id!==id);
+        await setClientFiles(currentClientId, arr); renderClientFiles(); addActivity('Anexo removido'); refreshStats();
+      });
+    }
+
+    mEls.file.addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; if(!file || !currentClientId) return;
+      const id = uid();
+      await IDB.set('file:'+id, file);
+      const meta = { id, name: file.name, size: file.size, type: file.type, createdAt: Date.now() };
+      const files = await getClientFiles(currentClientId); files.push(meta); await setClientFiles(currentClientId, files);
+      e.target.value = '';
+      addActivity('Anexo adicionado a '+ (state.clients.find(c=>c.id===currentClientId)?.name||'cliente'));
+      renderClientFiles();
+      refreshStats();
+    });
+
+    window.getAllFilesCount = function(){ return state.clients.reduce((acc,c)=> acc + (ls.get('dummy',0), 0), 0); } // placeholder to satisfy hoist
+    window.getAllFilesCount = function(){ return 0; } // will be replaced after first renderFilesView
+
+    async function listAllFiles(){
+      const all = [];
+      for(const c of state.clients){
+        const files = await getClientFiles(c.id);
+        for(const f of (files||[])) all.push({ clientId: c.id, clientName: c.name, ...f });
+      }
+      return all;
+    }
+
+    async function renderFilesView(q=''){
+      const box = document.getElementById('filesList');
+      const all = await listAllFiles();
+      const query = (document.getElementById('globalSearch').value || q || '').toLowerCase();
+      const filtered = all.filter(x=> [x.clientName, x.name, x.type].join(' ').toLowerCase().includes(query));
+      box.innerHTML = filtered.map(f=>
+        `<div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-soft flex items-center justify-between">
+          <div class="text-sm">
+            <div class="font-medium">${f.name}</div>
+            <div class="text-slate-500 text-xs">${f.clientName} • ${(f.size/1024).toFixed(1)} KB • ${fmtDate(f.createdAt)}</div>
+          </div>
+          <div class="space-x-2 text-sm">
+            <button data-dl="${f.id}" class="px-3 py-1.5 rounded-xl bg-white border hover:bg-slate-50">Baixar</button>
+            <button data-go="${f.clientId}" class="px-3 py-1.5 rounded-xl bg-brand-blue text-white">Abrir cliente</button>
+          </div>
+        </div>`
+      ).join('') || '<div class="text-sm text-slate-500">Nenhum arquivo encontrado.</div>';
+
+      // update files count fn
+      window.getAllFilesCount = () => all.length;
+
+      box.querySelectorAll('[data-dl]').forEach(btn=> btn.onclick = async ()=>{
+        const id = btn.dataset.dl; const blob = await IDB.get('file:'+id); if(!blob) return;
+        const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href=url; link.download='arquivo'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+      });
+      box.querySelectorAll('[data-go]').forEach(btn=> btn.onclick = ()=>{ openClientModal(btn.dataset.go); });
+    }
+
+    // ---------- Calendário & Eventos ----------
+    const calGrid = document.getElementById('calendarGrid');
+    const monthLabel = document.getElementById('monthLabel');
+    let calRef = new Date();
+
+    document.getElementById('prevMonth').onclick = ()=>{ calRef.setMonth(calRef.getMonth()-1); renderCalendar(); };
+    document.getElementById('nextMonth').onclick = ()=>{ calRef.setMonth(calRef.getMonth()+1); renderCalendar(); };
+    document.getElementById('addEventBtn').onclick = ()=> openEventModal();
+
+    function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+
+    function renderCalendar(){
+      const y = calRef.getFullYear(); const m = calRef.getMonth();
+      monthLabel.textContent = calRef.toLocaleDateString('pt-BR', { month:'long', year:'numeric' });
+      calGrid.innerHTML = '';
+      const firstDow = new Date(y, m, 1).getDay();
+      const dim = daysInMonth(y, m);
+      const cells = [];
+      for(let i=0;i<firstDow;i++) cells.push(null);
+      for(let d=1; d<=dim; d++) cells.push(new Date(y,m,d));
+      while(cells.length%7) cells.push(null);
+      const todayStr = new Date().toISOString().slice(0,10);
+
+      cells.forEach(date=>{
+        const box = document.createElement('div');
+        box.className = 'min-h-[110px] bg-white border border-slate-200 rounded-2xl p-2 hover:shadow-sm transition flex flex-col';
+        if(!date){ box.classList.add('bg-slate-50'); calGrid.appendChild(box); return; }
+        const dstr = date.toISOString().slice(0,10);
+        const isToday = dstr===todayStr;
+        box.innerHTML = `<div class="flex items-center justify-between text-xs"><span class="font-medium ${isToday?'text-brand-blue':''}">${date.getDate()}</span><button data-new="${dstr}" class="px-2 py-0.5 rounded-lg bg-slate-100">+</button></div><div class="mt-2 space-y-1 grow overflow-y-auto pr-1"></div>`;
+        const list = box.querySelector('div.space-y-1');
+        state.events.filter(e=>e.date===dstr).sort((a,b)=> (a.time||'') < (b.time||'') ? -1:1).forEach(ev=>{
+          const tag = document.createElement('div');
+          tag.className = 'text-[11px] px-2 py-1 rounded-lg text-white flex items-center justify-between';
+          tag.style.background = ev.color || '#0f172a';
+          tag.innerHTML = `<div class="truncate">${ev.time? ev.time+' • ' : ''}${ev.title}</div><div class="ml-2 flex items-center gap-1"><button data-edit="${ev.id}" class="bg-white/20 rounded px-1">✎</button><button data-del="${ev.id}" class="bg-white/20 rounded px-1">🗑</button></div>`;
+          list.appendChild(tag);
+        });
+        box.querySelector('[data-new]').onclick = ()=> openEventModal({ date: dstr });
+        list.querySelectorAll('[data-edit]').forEach(b=> b.onclick = ()=> openEventModal(state.events.find(e=>e.id===b.dataset.edit)) );
+        list.querySelectorAll('[data-del]').forEach(b=> b.onclick = ()=>{ if(confirm('Excluir evento?')){ state.events = state.events.filter(e=>e.id!==b.dataset.del); ls.set('events', state.events); addActivity('Evento excluído'); renderCalendar(); refreshStats(); } });
+        calGrid.appendChild(box);
+      });
+    }
+
+    const eventModal = document.getElementById('eventModal');
+    const eventForm = document.getElementById('eventForm');
+
+    function populateEventClients(select){
+      select.innerHTML = '<option value="">— nenhum —</option>' + state.clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+    }
+
+    function openEventModal(data={}){
+      populateEventClients(eventForm.clientId);
+      eventForm.reset();
+      if(data.id){ // edit
+        eventForm.id.value = data.id;
+        eventForm.title.value = data.title||'';
+        eventForm.date.value = data.date||'';
+        eventForm.time.value = data.time||'';
+        eventForm.clientId.value = data.clientId||'';
+        eventForm.color.value = data.color||'#0f172a';
+        eventForm.notes.value = data.notes||'';
+      } else {
+        eventForm.id.value = '';
+        if(data.date) eventForm.date.value = data.date;
+        if(data.clientId) eventForm.clientId.value = data.clientId;
+      }
+      eventModal.showModal();
+    }
+
+    eventForm.addEventListener('close', ()=>{});
+    eventForm.addEventListener('submit', (e)=> e.preventDefault());
+    eventForm.querySelector('[value="save"]').addEventListener('click', ()=>{
+      const d = Object.fromEntries(new FormData(eventForm).entries());
+      if(!d.title || !d.date){ alert('Preencha título e data.'); return; }
+      if(d.id){
+        const i = state.events.findIndex(x=>x.id===d.id);
+        if(i>-1){ state.events[i] = { ...state.events[i], ...d }; addActivity('Evento atualizado: '+d.title); }
+      } else {
+        d.id = uid(); state.events.push(d); addActivity('Evento criado: '+d.title);
+      }
+      ls.set('events', state.events);
+      eventModal.close(); renderCalendar(); refreshStats(); renderToday();
+    });
+
+    // ---------- Export & Reports ----------
+    function download(filename, text){
+      const blob = new Blob([text], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+    }
+    function toCSV(arr){
+      if(!arr.length) return '';
+      const keys = Object.keys(arr[0]);
+      const esc = s => '"' + String(s??'').replaceAll('"','""') + '"';
+      return keys.join(',') + '\n' + arr.map(o=> keys.map(k=>esc(o[k])).join(',')).join('\n');
+    }
+
+    document.getElementById('exportClientsJSON').onclick = ()=> download('clientes.json', JSON.stringify(state.clients, null, 2));
+    document.getElementById('exportClientsCSV').onclick = ()=> download('clientes.csv', toCSV(state.clients));
+    document.getElementById('exportEventsJSON').onclick = ()=> download('eventos.json', JSON.stringify(state.events, null, 2));
+    document.getElementById('exportEventsCSV').onclick = ()=> download('eventos.csv', toCSV(state.events));
+
+    function renderReports(){
+      const box = document.getElementById('quickReports');
+      const tags = {};
+      state.clients.forEach(c=> (c.tags||[]).forEach(t=> tags[t]=(tags[t]||0)+1));
+      const perMonth = {};
+      state.events.forEach(e=>{ const k = e.date?.slice(0,7); if(k) perMonth[k] = (perMonth[k]||0)+1; });
+      const topTags = Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      const months = Object.entries(perMonth).sort(([a],[b])=> a<b?1:-1).slice(0,6);
+      box.innerHTML = `
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-soft">
+          <div class="font-medium">Top Tags de Clientes</div>
+          <div class="mt-3 space-y-2">${topTags.map(([t,n])=>`<div class="flex items-center justify-between text-sm"><span class="px-2 py-0.5 rounded bg-slate-100">${t}</span><span class="font-semibold">${n}</span></div>`).join('') || '<div class="text-sm text-slate-500">Sem tags.</div>'}</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-soft">
+          <div class="font-medium">Eventos por Mês</div>
+          <div class="mt-3 space-y-2">${months.map(([m,n])=>`<div class="text-sm"><div class="flex items-center justify-between"><span>${m}</span><span class="font-semibold">${n}</span></div><div class="h-2 rounded bg-slate-100 overflow-hidden"><div class="h-full" style="width:${Math.min(100, n*12)}%; background:#2563eb"></div></div></div>`).join('') || '<div class="text-sm text-slate-500">Sem eventos.</div>'}
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-soft">
+          <div class="font-medium">Resumo</div>
+          <ul class="mt-3 text-sm space-y-1">
+            <li>Total de clientes: <span class="font-semibold">${state.clients.length}</span></li>
+            <li>Total de eventos: <span class="font-semibold">${state.events.length}</span></li>
+            <li>Arquivos (aprox.): <span class="font-semibold" id="repFiles">…</span></li>
+          </ul>
+        </div>`;
+      // fill files count async
+      listAllFiles().then(arr=>{ document.getElementById('repFiles').textContent = arr.length; });
+    }
+
+    // ---------- Notificações ----------
+    async function requestNotif(){
+      if(!('Notification' in window)) { alert('Este navegador não suporta notificações.'); return; }
+      const perm = await Notification.requestPermission();
+      if(perm==='granted') new Notification('Notificações ativas!', { body: 'Você receberá lembretes de eventos.' });
+    }
+    document.getElementById('askNotif').onclick = requestNotif;
+    document.getElementById('settingsNotif').onclick = requestNotif;
+
+    function pollReminders(){
+      if(!('Notification' in window) || Notification.permission!=='granted') return;
+      const now = new Date();
+      const soon = new Date(now.getTime() + 60*1000); // próximo 1 minuto
+      state.events.forEach(ev=>{
+        if(!ev.time) return;
+        const dt = new Date(ev.date + 'T' + ev.time);
+        if(dt>now && dt<=soon && !ev._notified){
+          new Notification('Lembrete: '+ev.title, { body: `${fmtDate(ev.date)} ${ev.time} ${(state.clients.find(c=>c.id===ev.clientId)?.name||'')}` });
+          ev._notified = true; ls.set('events', state.events);
+        }
+      });
+    }
+    setInterval(pollReminders, 15000);
+
+    // ---------- Backup ----------
+    document.getElementById('backupBtn').onclick = ()=>{
+      const payload = { clients: state.clients, events: state.events, activity: state.activity };
+      download('backup-crm.json', JSON.stringify(payload));
+    };
+    document.getElementById('restoreInput').addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const text = await file.text();
+      try {
+        const data = JSON.parse(text);
+        if(data.clients) { state.clients = data.clients; ls.set('clients', state.clients); }
+        if(data.events) { state.events = data.events; ls.set('events', state.events); }
+        if(data.activity) { state.activity = data.activity; ls.set('activity', state.activity); }
+        addActivity('Backup restaurado');
+        renderClients(); renderCalendar(); refreshStats(); renderActivity();
+      } catch(err){ alert('Arquivo inválido.'); }
+    });
+
+    // ---------- Init ----------
+    function bootDemo(){
+      if(state.clients.length || state.events.length) return;
+      const c1 = { id: uid(), name:'Maria Silva', company:'ACME Ltda', email:'maria@acme.com', phone:'(85) 9 9999-9999', tags:['vip','potencial'], notes:'Prefere contato por WhatsApp', createdAt: new Date().toISOString() };
+      const c2 = { id: uid(), name:'João Santos', company:'Beta Corp', email:'joao@beta.com', phone:'(11) 9 8888-8888', tags:['suporte'], notes:'Agendar apresentação', createdAt: new Date().toISOString() };
+      state.clients.push(c1, c2);
+      const today = new Date(); const todayStr = today.toISOString().slice(0,10);
+      const in2 = new Date(today.getTime()+2*86400000).toISOString().slice(0,10);
+      state.events.push({ id: uid(), title:'Reunião de proposta', date: todayStr, time:'15:00', clientId: c1.id, color:'#2563eb', notes:'' });
+      state.events.push({ id: uid(), title:'Follow-up', date: in2, time:'10:00', clientId: c2.id, color:'#059669', notes:'' });
+      ls.set('clients', state.clients); ls.set('events', state.events);
+      addActivity('Demo criada');
+    }
+
+    bootDemo();
+    show('dashboard');
+    renderActivity();
+    refreshStats();
+
+  })();
+  </script>
+</body>
+</html>
